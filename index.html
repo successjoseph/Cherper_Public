@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cherper | Entry</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        :root {
+            --night-blue: #020617; --dawn-purple: #1e1b4b; --sunrise-glow: #4c1d95;
+            --horizon-gold: #7c2d12; --accent: #38bdf8; --glass: rgba(255, 255, 255, 0.03);
+        }
+        body {
+            font-family: 'Inter', sans-serif; color: #f8fafc; overflow-x: hidden;
+            background: linear-gradient(180deg, var(--night-blue) 0%, var(--dawn-purple) 35%, var(--sunrise-glow) 70%, var(--horizon-gold) 100%);
+            background-size: 100% 200%; background-attachment: fixed;
+            animation: sunrise-shift 15s ease-in-out infinite alternate;
+        }
+        @keyframes sunrise-shift { 0% { background-position: 0% 0%; } 100% { background-position: 0% 100%; } }
+        .glass-panel { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; }
+        .view-transition { transition: opacity 0.5s ease; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6">
+
+    <section id="landing-view" class="max-w-4xl w-full flex flex-col items-center text-center view-transition">
+        <div class="mb-8 w-24 h-24 bg-sky-400 rounded-3xl flex items-center justify-center shadow-2xl shadow-sky-500/40">
+            <svg viewBox="0 0 100 100" class="w-16 h-16 text-slate-950">
+                <path d="M20 50 A30 30 0 0 1 80 50" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+                <circle cx="50" cy="55" r="30" fill="currentColor" />
+                <rect x="15" y="45" width="10" height="20" rx="4" fill="currentColor" />
+                <rect x="75" y="45" width="10" height="20" rx="4" fill="currentColor" />
+                <circle cx="40" cy="53" r="3" fill="#ffffff" />
+                <circle cx="60" cy="53" r="3" fill="#ffffff" />
+                <path d="M40 68 Q50 75 60 68" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                <path d="M75 55 Q75 80 55 82" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                <rect x="48" y="78" width="10" height="7" rx="2" fill="currentColor" />
+            </svg>
+        </div>
+        <h1 class="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">Stay In The Loop,<br><span class="text-sky-400">Low Effort.</span></h1>
+        <p class="text-slate-300 text-lg mb-10 max-w-md font-light italic">"A sophisticated briefing for a discerning mind."</p>
+        <button id="get-started-btn" class="px-10 py-4 bg-sky-400 text-slate-950 font-black rounded-full hover:scale-105 transition-all shadow-xl shadow-sky-500/30 text-lg">
+            Identify Yourself
+        </button>
+    </section>
+
+    <section id="auth-view" class="hidden max-w-md w-full glass-panel p-10 view-transition">
+        <h2 id="auth-title" class="text-3xl font-black mb-6 text-center">Greetings.</h2>
+        <form id="auth-form" class="space-y-4">
+            <input type="email" id="email" placeholder="Email Address" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-sky-400 text-white" required>
+            <input type="password" id="password" placeholder="Passphrase" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:border-sky-400 text-white" required>
+            <button type="submit" class="w-full py-4 bg-sky-400 text-slate-950 font-black rounded-2xl hover:bg-sky-300 transition-all">Proceed</button>
+        </form>
+        <div class="mt-6 text-center">
+            <button id="toggle-auth" class="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-sky-400">New Associate? Register</button>
+        </div>
+    </section>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const auth = getAuth(initializeApp(firebaseConfig));
+
+        let isLogin = true;
+
+        document.getElementById('get-started-btn').onclick = () => {
+            document.getElementById('landing-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+        };
+
+        document.getElementById('toggle-auth').onclick = () => {
+            isLogin = !isLogin;
+            document.getElementById('auth-title').innerText = isLogin ? "Greetings." : "Welcome aboard.";
+            document.getElementById('toggle-auth').innerText = isLogin ? "New Associate? Register" : "Already an associate? Login";
+        };
+
+        document.getElementById('auth-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            try {
+                if(isLogin) await signInWithEmailAndPassword(auth, email, password);
+                else await createUserWithEmailAndPassword(auth, email, password);
+                window.location.href = 'dashboard.html';
+            } catch (err) { alert("Access denied: " + err.message); }
+        };
+
+        onAuthStateChanged(auth, (user) => { if(user) window.location.href = 'dashboard.html'; });
+    </script>
+</body>
+</html>

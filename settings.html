@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cherper | Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        :root { --night-blue: #020617; --dawn-purple: #1e1b4b; --sunrise-glow: #4c1d95; --horizon-gold: #7c2d12; --accent: #38bdf8; --glass: rgba(255, 255, 255, 0.03); }
+        body { font-family: 'Inter', sans-serif; color: #f8fafc; background: linear-gradient(180deg, var(--night-blue) 0%, var(--dawn-purple) 35%, var(--sunrise-glow) 70%, var(--horizon-gold) 100%); background-size: 100% 200%; background-attachment: fixed; animation: sunrise-shift 15s ease-in-out infinite alternate; }
+        @keyframes sunrise-shift { 0% { background-position: 0% 0%; } 100% { background-position: 0% 100%; } }
+        .glass-panel { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; }
+        #sidebar { border-right: 1px solid rgba(255,255,255,0.05); }
+        input[type="range"] { accent-color: var(--accent); }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <nav id="sidebar" class="w-20 flex flex-col items-center py-8 gap-10">
+        <div class="text-sky-400 text-2xl"><i class="fas fa-dove"></i></div>
+        <div class="flex flex-col gap-8 text-slate-500">
+            <a href="dashboard.html" class="hover:text-white transition-colors"><i class="fas fa-house-user text-xl"></i></a>
+            <a href="profile.html" class="hover:text-white transition-colors"><i class="fas fa-id-badge text-xl"></i></a>
+            <a href="settings.html" class="text-sky-400"><i class="fas fa-sliders-h text-xl"></i></a>
+        </div>
+    </nav>
+
+    <main class="flex-1 p-8 md:p-12 max-w-4xl mx-auto w-full overflow-y-auto">
+        <header class="mb-12">
+            <h2 class="text-3xl font-bold tracking-tight">Vocal & Intel Configuration</h2>
+            <p class="text-slate-400 italic font-light">Fine-tune the parameters of our interaction.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <section class="glass-panel p-8">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-6">Regional & Contextual</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 block mb-2">Deployment Zone</label>
+                        <select class="w-full bg-white/5 border border-white/10 p-3 rounded-xl text-sm" disabled>
+                            <option selected>Nigeria (Active)</option>
+                            <option disabled>Global (Inactive)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-500 block mb-2">Intelligence Keywords</label>
+                        <input type="text" id="keywords" placeholder="E.g. SpaceX, FinTech" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl text-sm outline-none focus:border-sky-400">
+                    </div>
+                </div>
+            </section>
+
+            <section class="glass-panel p-8 mt-8">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-4">AI Manifesto</h3>
+                <textarea class="w-full overflow-hidden bg-white/5 border border-white/10 p-4 rounded-xl text-sm italic text-slate-300" rows="4">
+                    "Please Advice me on how you want me to speak to you. Should I be Formal, Casual, or Professional? Do you prefer a friendly tone or a more serious one? Let me know your preferences so I can tailor my responses to suit your style."
+                </textarea>
+            </section>
+            <section class="glass-panel p-8">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-6">Voice Modulation</h3>
+                <div class="space-y-8">
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium">Cadence (Rate)</label>
+                            <span id="rate-val" class="text-xs text-slate-500">1.0x</span>
+                        </div>
+                        <input type="range" id="voice-rate" min="0.5" max="2" step="0.1" value="1" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium">Resonance (Pitch)</label>
+                            <span id="pitch-val" class="text-xs text-slate-500">1.0</span>
+                        </div>
+                        <input type="range" id="voice-pitch" min="0" max="2" step="0.1" value="1" class="w-full">
+                    </div>
+                </div>
+            </section>
+
+            <section class="glass-panel p-8">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-6">Intelligence Feed</h3>
+                <div class="grid grid-cols-2 gap-4" id="category-grid">
+                    </div>
+            </section>
+        </div>
+
+        <button id="save-settings" class="mt-8 px-10 py-4 bg-sky-400 text-slate-950 font-black rounded-full shadow-xl shadow-sky-500/20 hover:bg-sky-300 transition-all">
+            Apply Changes
+        </button>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const auth = getAuth(initializeApp(firebaseConfig));
+        const db = getFirestore();
+
+        const categories = ["Technology", "Business", "Science", "Politics", "Programming", "Health"];
+        let userSettings = {};
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) window.location.href = 'index.html';
+            loadSettings(user.uid);
+        });
+
+        const loadSettings = async (uid) => {
+            const snap = await getDoc(doc(db, "user_settings", uid));
+            const data = snap.exists() ? snap.data() : { voice: { rate: 1.1, pitch: 1 }, categories: ["Technology", "Programming"] };
+            
+            userSettings = data;
+            document.getElementById('voice-rate').value = data.voice.rate;
+            document.getElementById('voice-pitch').value = data.voice.pitch;
+            renderCategories(data.categories);
+        };
+
+        const renderCategories = (selected) => {
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = categories.map(cat => `
+                <label class="flex items-center gap-3 p-3 glass-panel cursor-pointer hover:border-sky-400/50 transition-all">
+                    <input type="checkbox" value="${cat}" ${selected.includes(cat) ? 'checked' : ''} class="w-4 h-4 accent-sky-400">
+                    <span class="text-sm font-medium">${cat}</span>
+                </label>
+            `).join('');
+        };
+
+        document.getElementById('save-settings').onclick = async () => {
+            const uid = auth.currentUser.uid;
+            const selectedCats = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(i => i.value);
+            
+            const updated = {
+                voice: {
+                    rate: parseFloat(document.getElementById('voice-rate').value),
+                    pitch: parseFloat(document.getElementById('voice-pitch').value)
+                },
+                categories: selectedCats
+            };
+
+            await setDoc(doc(db, "user_settings", uid), updated);
+            alert("Configuration updated, Nymo.");
+        };
+    </script>
+</body>
+</html>

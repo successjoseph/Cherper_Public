@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cherper | Profile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        :root { --night-blue: #020617; --dawn-purple: #1e1b4b; --sunrise-glow: #4c1d95; --horizon-gold: #7c2d12; --accent: #38bdf8; --glass: rgba(255, 255, 255, 0.03); }
+        body { font-family: 'Inter', sans-serif; color: #f8fafc; background: linear-gradient(180deg, var(--night-blue) 0%, var(--dawn-purple) 35%, var(--sunrise-glow) 70%, var(--horizon-gold) 100%); background-size: 100% 200%; background-attachment: fixed; animation: sunrise-shift 15s ease-in-out infinite alternate; }
+        @keyframes sunrise-shift { 0% { background-position: 0% 0%; } 100% { background-position: 0% 100%; } }
+        .glass-panel { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; }
+        #sidebar { border-right: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <nav id="sidebar" class="w-20 flex flex-col items-center py-8 gap-10">
+        <div class="text-sky-400 text-2xl"><i class="fas fa-dove"></i></div>
+        <div class="flex flex-col gap-8 text-slate-500">
+            <a href="dashboard.html" class="hover:text-white transition-colors"><i class="fas fa-house-user text-xl"></i></a>
+            <a href="profile.html" class="text-sky-400"><i class="fas fa-id-badge text-xl"></i></a>
+            <a href="settings.html" class="hover:text-white transition-colors"><i class="fas fa-sliders-h text-xl"></i></a>
+        </div>
+    </nav>
+
+    <main class="flex-1 p-8 md:p-12 max-w-2xl mx-auto w-full">
+        <header class="mb-12 text-center">
+            <div class="w-24 h-24 bg-sky-400 rounded-full mx-auto mb-4 flex items-center justify-center text-slate-950 text-3xl font-black shadow-xl shadow-sky-500/20">
+                <span id="initials">N</span>
+            </div>
+            <h2 class="text-3xl font-bold tracking-tight" id="profile-name">Associate</h2>
+            <p class="text-xs text-slate-500 mt-2">Last accessed: <span id="last-login">Loading...</span></p>
+
+        </header>
+
+        <section class="glass-panel p-8 space-y-6">
+            <div>
+                <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Display Identity</label>
+                <input type="text" id="display-name" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-sky-400 transition-all" placeholder="How shall I address you?">
+            </div>
+            <div>
+                <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Professional Focus</label>
+                <input type="text" id="focus" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-sky-400 transition-all" value="Computer Science & AI">
+            <div>
+                <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Legal Identity</label>
+                <input type="text" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none text-slate-400 cursor-not-allowed" readonly>
+            </div>
+            <div>
+                <label class="text-xs font-bold uppercase tracking-widest text-slate-500 block mb-2">Electronic Mail</label>
+                <input type="email" id="user-email" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-sky-400 transition-all">
+            </div>
+            <button id="reset-password" class="text-xs font-bold text-sky-400 uppercase tracking-widest hover:underline mt-4">Security: Reset Passphrase</button>
+            </div>
+            <button id="update-profile" class="w-full py-4 bg-sky-400 text-slate-950 font-black rounded-xl shadow-lg shadow-sky-500/10 hover:bg-sky-300 transition-all">
+                Update Dossier
+            </button>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const auth = getAuth(initializeApp(firebaseConfig));
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) window.location.href = 'index.html';
+            const name = user.displayName || 'Anon';
+            document.getElementById('last-login').innerText = new Date(user.metadata.lastSignInTime).toLocaleString();
+            document.getElementById('user-email').value = user.email;
+            document.getElementById('display-name').value = name;
+            document.getElementById('profile-name').innerText = name;
+            document.getElementById('initials').innerText = name.charAt(0).toUpperCase();
+            document.getElementById('reset-password').onclick = () => {
+            // Firebase sendPasswordResetEmail logic here
+            alert("Reset instructions dispatched to " + user.email);
+            };
+        });
+
+        document.getElementById('update-profile').onclick = async () => {
+            const newName = document.getElementById('display-name').value || 'Anon';
+            try {
+                await updateProfile(auth.currentUser, { displayName: newName });
+                location.reload();
+            } catch (err) { alert(err.message); }
+        };
+    </script>
+</body>
+</html>

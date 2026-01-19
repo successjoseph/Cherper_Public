@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cherper | Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        :root { 
+        --night-blue: #020617; 
+        --dawn-purple: #1e1b4b; 
+        --sunrise-glow: #4c1d95; 
+        --horizon-gold: #7c2d12; 
+        --accent: #38bdf8; 
+        --glass: rgba(255, 255, 255, 0.03); 
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            color: #f8fafc; 
+            background: linear-gradient(180deg, var(--night-blue) 0%, var(--dawn-purple) 35%, var(--sunrise-glow) 70%, var(--horizon-gold) 100%); 
+            background-size: 100% 200%; 
+            background-attachment: fixed; 
+            animation: sunrise-shift 15s ease-in-out infinite alternate; 
+        }
+        @keyframes 
+        sunrise-shift { 
+            0% { background-position: 0% 0%; } 
+            100% { background-position: 0% 100%; } 
+        }
+        .glass-panel { 
+            background: var(--glass); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.08); 
+            border-radius: 24px; 
+        }
+        .pulse-ring { 
+            position: relative; 
+        }
+        .pulse-ring::before { 
+            content: ''; 
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            border: 2px solid var(--accent); 
+            border-radius: 50%; 
+            animation: pulse 3s infinite; 
+            opacity: 0; 
+        }
+        @keyframes 
+        pulse { 
+            0% { transform: scale(0.9); opacity: 0.6; } 
+            100% { transform: scale(1.6); opacity: 0; } 
+        }
+        #sidebar { 
+            border-right: 1px solid rgba(255,255,255,0.05); 
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <nav id="sidebar" class="w-20 flex flex-col items-center py-8 gap-10">
+        <div class="text-sky-400 text-2xl"><i class="fas fa-dove"></i></div>
+        <div class="flex flex-col gap-8 text-slate-500">
+            <a href="dashboard.html" class="text-sky-400"><i class="fas fa-house-user text-xl"></i></a>
+            <a href="profile.html" class="hover:text-white transition-colors"><i class="fas fa-id-badge text-xl"></i></a>
+            <a href="settings.html" class="hover:text-white transition-colors"><i class="fas fa-sliders-h text-xl"></i></a>
+        </div>
+        <button id="logout-btn" class="mt-auto text-slate-600 hover:text-red-400"><i class="fas fa-power-off"></i></button>
+    </nav>
+
+    <main class="flex-1 flex flex-col p-8 md:p-12 overflow-y-auto">
+        <header class="flex justify-between items-center mb-16 max-w-4xl mx-auto w-full">
+            <div>
+                <h2 class="text-3xl font-bold tracking-tight">Good day, <span class="text-sky-400" id="user-display">Associate</span>.</h2>
+                <p class="text-slate-400 italic font-light">The world has been quite busy since we last spoke.</p>
+            </div>
+        </header>
+
+        <section class="flex flex-col items-center justify-center flex-1 text-center max-w-4xl mx-auto w-full">
+            <div id="visualizer" class="w-44 h-44 mb-10 flex items-center justify-center pulse-ring">
+                <div class="w-28 h-28 bg-sky-500/10 rounded-full flex items-center justify-center border border-sky-400/30">
+                    <i class="fas fa-microphone text-3xl text-sky-400"></i>
+                </div>
+            </div>
+            
+            <button id="start-btn" class="px-12 py-4 bg-sky-400 text-slate-950 font-black rounded-full hover:bg-sky-300 transition-all shadow-xl shadow-sky-500/20 text-lg">
+                Commence Briefing
+            </button>
+            <p id="status" class="mt-6 text-slate-500 text-sm font-medium uppercase tracking-[0.2em]">Ready for your command</p>
+        </section>
+
+        <div id="news-reel" class="max-w-2xl mx-auto w-full mt-12 space-y-4">
+            </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const auth = getAuth(initializeApp(firebaseConfig));
+        const db = getFirestore();
+
+        let newsData = [];
+        let currentIndex = 0;
+        const synth = window.speechSynthesis;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) window.location.href = 'index.html';
+            document.getElementById('user-display').innerText = user.displayName || 'Associate';
+            loadNews();
+        });
+
+        const loadNews = () => {
+            onSnapshot(collection(db, "news"), (snap) => {
+                newsData = snap.docs.map(doc => doc.data().articles).flat();
+            });
+        };
+
+        const speak = (text, callback) => {
+            synth.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 1.05;
+            utter.onend = callback;
+            synth.speak(utter);
+        };
+
+        const initVoiceInteraction = () => {
+            recognition.continuous = true;
+            recognition.onresult = (e) => {
+                const cmd = e.results[e.results.length - 1][0].transcript.toLowerCase();
+                if (cmd.includes("proceed") || cmd.includes("next")) {
+                    currentIndex++;
+                    playCurrent();
+                } else if (cmd.includes("elaborate") || cmd.includes("details")) {
+                    speak(newsData[currentIndex].description || "I'm afraid no further details were provided for this entry.");
+                }
+            };
+            recognition.start();
+            document.getElementById('status').innerText = "Listening for your command";
+        };
+
+        const playCurrent = () => {
+            if (currentIndex >= newsData.length) {
+                speak("That concludes our briefing. I remain at your disposal.");
+                return;
+            }
+            const article = newsData[currentIndex];
+            document.getElementById('status').innerText = "Presenting: " + article.headline;
+            speak(article.headline);
+        };
+
+        document.getElementById('start-btn').onclick = () => {
+            const name = document.getElementById('user-display').innerText;
+            speak(`Good day, ${name}. Shall we review the intelligence I've gathered? Say 'proceed' to begin.`, () => {
+                initVoiceInteraction();
+            });
+        };
+
+        document.getElementById('logout-btn').onclick = () => signOut(auth);
+    </script>
+</body>
+</html>
